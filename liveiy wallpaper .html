@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>116 會考倒數</title>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d1a2e}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
+svg{position:fixed;left:0;top:0;width:100vw;height:100vh}
+@keyframes drift{from{transform:translateX(-36px)}to{transform:translateX(36px)}}
+@keyframes fall{from{transform:translateY(0)}to{transform:translateY(8px)}}
+@keyframes fl{0%,90%,94%,100%{opacity:0}92%,96%{opacity:.75}}
+.cl{animation:drift 50s steps(72) infinite alternate}.cl.b{animation-duration:70s;animation-direction:alternate-reverse}
+.rain{animation:fall .45s steps(4) infinite}
+.flash{animation:fl 7s infinite}
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 480 270" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">
+<defs>
+<pattern id="rp" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="2" width="1" height="4" fill="#d6ecff"/><rect x="6" y="4" width="1" height="3" fill="#b9d8f5"/></pattern>
+<clipPath id="c1"><rect x="120" y="78" width="70" height="66"/></clipPath>
+<clipPath id="c2"><rect x="258" y="78" width="96" height="66"/></clipPath>
+</defs>
+<g id="room"></g>
+<rect id="dim" width="480" height="270" fill="#0a0a30" opacity="0"/>
+<g id="w1" clip-path="url(#c1)"></g><g id="w2" clip-path="url(#c2)"></g><g id="frames"></g>
+</svg>
+<script>
+// ===== 設定 =====
+var TARGET = new Date(2027, 4, 15);   // 116年會考第一天（暫定）：年, 月-1, 日
+var EXAM_DAYS = 2;                    // 會考天數（第一天起算，考完後顯示恭喜）
+var LAT = 22.78, LON = 120.49; // 屏東縣里港鄉
+// =================
+var NS = 'http://www.w3.org/2000/svg';
+function N(p, t, a){ var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
+function R(p, x, y, w, h, c, o){ var a = {x:x,y:y,width:w,height:h}; if (c) a.fill = c; if (o != null) a.opacity = o; return N(p,'rect',a); }
+function hx(c){ return [1,3,5].map(function(i){ return parseInt(c.substr(i,2),16); }); }
+function mix(a, b, t){ var x = hx(a), y = hx(b); return '#' + x.map(function(v,i){ var n = Math.round(v+(y[i]-v)*t); return (n<16?'0':'')+n.toString(16); }).join(''); }
+function disc(p, cx, cy, r, c){ for (var dy = -r; dy <= r; dy++){ var hw = Math.round(Math.sqrt(r*r-dy*dy)); R(p, cx-hw, cy+dy, hw*2+1, 1, c); } }
+function line(p, x0, y0, x1, y1, c, t){
+  x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+  var dx=Math.abs(x1-x0), dy=-Math.abs(y1-y0), sx=x0<x1?1:-1, sy=y0<y1?1:-1, e=dx+dy;
+  for(;;){ R(p,x0,y0,t,t,c); if(x0===x1&&y0===y1)break; var e2=2*e; if(e2>=dy){e+=dy;x0+=sx;} if(e2<=dx){e+=dx;y0+=sy;} }
+}
+// 像素字型 3x5（不用任何系統字型，所以不會糊）
+var F = {'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001111','D':'110101101101110','A':'010101111101101','Y':'101101010010010','S':'011100010001110','G':'011100101101011','O':'010101101101010','!':'11101','H':'101101111101101','P':'110101110100100','N':'111101101101101','E':'111100110100111','W':'101101101111101','R':'110101110101101'};
+function tw(s, k){ var w = 0; for (var i = 0; i < s.length; i++) w += (s[i]==='!'?1:3)*k + k; return w - k; }
+function txt(p, s, cx, y, k, c){
+  var x = Math.round(cx - tw(s,k)/2);
+  for (var i = 0; i < s.length; i++){
+    var gw = s[i]==='!'?1:3, d = F[s[i]];
+    for (var j = 0; j < d.length; j++) if (d[j]==='1') R(p, x+(j%gw)*k, y+Math.floor(j/gw)*k, k, k, c);
+    x += gw*k + k;
+  }
+}
+
+// ---------- 教室 ----------
+var room = document.getElementById('room');
+R(room,-400,-200,1280,206,'#d3c48f'); R(room,-400,6,1280,2,'#c2b27c'); R(room,-400,8,1280,188,'#ece0b6');
+for (var x = -400; x < 880; x += 40) R(room,x,8,1,188,'#e6d9ab');
+R(room,-400,196,1280,36,'#8fb08a'); R(room,-400,196,1280,3,'#a8c6a2'); R(room,-400,199,1280,2,'#6f9069');
+for (var x = -400; x < 880; x += 60) R(room,x,206,2,22,'#7fa07a');
+for (var y = 232, r = 0; y < 470; y += 12, r++){
+  R(room,-400,y,1280,12,r%2?'#bb8651':'#c58f5a'); R(room,-400,y,1280,1,'#a8743f');
+  for (var x = (r%2)*30-420; x < 880; x += 60) R(room,x,y,1,12,'#a8743f');
+}
+R(room,-400,232,1280,4,'#8a5a2b'); R(room,-400,232,1280,1,'#a8743f');
+// 黑板（空的）
+R(room,-400,68,468,124,'#8a5a2b'); R(room,-400,68,468,2,'#a8743f');
+R(room,-400,72,462,112,'#2f5d4a'); R(room,-400,72,462,2,'#3f7a63'); R(room,60,72,2,112,'#244a3a'); R(room,-400,182,462,2,'#244a3a');
+R(room,-400,184,468,8,'#6b4220'); R(room,-400,184,468,2,'#8a5a2b');
+R(room,10,181,10,3,'#fff'); R(room,24,182,6,2,'#f4a8b8'); R(room,38,178,14,6,'#c9b27a'); R(room,38,178,14,2,'#444');
+// 講台
+R(room,70,148,40,6,'#6b4220'); R(room,70,148,40,1,'#8a5a2b');
+R(room,74,154,32,78,'#a06a35'); R(room,74,154,4,78,'#8a5a2b'); R(room,102,154,4,78,'#8a5a2b');
+R(room,82,164,16,44,'#8a5a2b'); R(room,82,164,16,1,'#6b4220'); R(room,82,164,1,44,'#6b4220');
+R(room,80,140,16,8,'#3d7acb'); R(room,80,140,16,1,'#6aa0e8'); R(room,82,146,12,2,'#fff');
+// 時鐘
+var cx = 224, cy = 48;
+disc(room,cx,cy,13,'#6b4220'); disc(room,cx,cy,11,'#fdfaf0');
+R(room,cx-1,cy-10,2,3,'#333'); R(room,cx-1,cy+7,2,3,'#333'); R(room,cx-10,cy-1,3,2,'#333'); R(room,cx+7,cy-1,3,2,'#333');
+var gHands = N(room,'g',{});
+// 課桌椅（同一條基準線）
+function desk(x, y){
+  R(room,x+5,y+11,3,40,'#6b4220'); R(room,x+48,y+11,3,40,'#6b4220'); R(room,x+5,y+40,46,2,'#7b5230');
+  R(room,x,y,56,6,'#e0a96b'); R(room,x,y,56,2,'#f0c286'); R(room,x+2,y+6,52,5,'#b98448');
+  R(room,x+6,y-5,16,5,'#3d7acb'); R(room,x+6,y-5,16,1,'#6aa0e8'); R(room,x+28,y-2,12,2,'#f2d03b'); R(room,x+40,y-2,2,2,'#e58b8b');
+  R(room,x+76,y-6,5,33,'#7b5230'); R(room,x+76,y-6,1,33,'#946238');
+  R(room,x+60,y+22,20,5,'#8f6238'); R(room,x+60,y+22,20,1,'#a87848'); R(room,x+62,y+27,3,24,'#6b4220'); R(room,x+75,y+27,3,24,'#6b4220');
+}
+desk(170,182); desk(292,182);
+// 日曆（縮小、不傾斜）
+var cX = 392, cY = 92, cW = 52, cH = 62;
+R(room,cX+3,cY+3,cW,cH,'#00000030'); R(room,cX,cY,cW,cH,'#fdfaf0');
+R(room,cX,cY,cW,14,'#d9453d'); R(room,cX,cY+12,cW,2,'#a52f29');
+[8,24,40].forEach(function(o){ R(room,cX+o,cY-4,4,8,'#555'); R(room,cX+o,cY-4,4,2,'#888'); });
+txt(room,'116',cX+cW/2,cY+3,2,'#fff');
+var gNum = N(room,'g',{});
+// 跨年倒數牌（深藍＋金色，和紅色會考日曆明顯不同）
+var sx = 202, sy = 78, sw = 44, sh = 56;
+R(room,sx+3,sy+3,sw,sh,'#00000030'); R(room,sx,sy,sw,sh,'#f2c94c'); R(room,sx+2,sy+2,sw-4,sh-4,'#1c2450'); R(room,sx+2,sy+2,sw-4,1,'#2c3a7a');
+R(room,sx+sw/2-1,sy-3,3,3,'#555');
+[[sx+5,sy+5],[sx+sw-8,sy+5]].forEach(function(q){ R(room,q[0]+1,q[1],1,3,'#ffd54a'); R(room,q[0],q[1]+1,3,1,'#ffd54a'); });
+[[6,'#ff6fae'],[14,'#5ce1e6'],[22,'#ffd54a'],[30,'#ff6fae'],[36,'#5ce1e6']].forEach(function(c){ R(room,sx+c[0],sy+sh-5,2,2,c[1]); });
+var gNY = N(room,'g',{}), gBanner = N(room,'g',{});
+
+// ---------- 窗戶（高度對齊）----------
+var WIN = [{id:'w1',x:120,y:78,w:70,h:66},{id:'w2',x:258,y:78,w:96,h:66}], S = [];
+function cloud(g, x, y){ R(g,x+8,y,12,3); R(g,x+3,y+3,22,3); R(g,x,y+6,28,4); }
+WIN.forEach(function(W, i){
+  var g = document.getElementById(W.id), s = {W:W};
+  s.bands = [0,1,2,3].map(function(k){ return R(g,W.x,W.y+k*17,W.w,18); });
+  s.stars = N(g,'g',{fill:'#fff'});
+  [[.08,.1],[.25,.35],[.42,.12],[.6,.3],[.78,.08],[.9,.38],[.15,.5],[.5,.45]].forEach(function(p){ R(s.stars,Math.round(W.x+p[0]*W.w),Math.round(W.y+p[1]*W.h),2,2); });
+  if (i === 1){ s.body = N(g,'g',{}); disc(s.body,5,5,5); }   // 只有右邊窗戶有太陽／月亮
+  s.ground = R(g,W.x,W.y+54,W.w,12);
+  s.hills = [R(g,W.x+8,W.y+50,30,4),R(g,W.x+14,W.y+46,18,4),R(g,W.x+W.w-36,W.y+49,26,5),R(g,W.x+W.w-30,W.y+45,14,4)];
+  s.fog = R(g,W.x,W.y,W.w,W.h,'#e6ebef',0);
+  s.c1 = N(g,'g',{'class':'cl'}); cloud(s.c1,W.x+6,W.y+12); cloud(s.c1,W.x+Math.round(W.w*.6),W.y+28);
+  s.c2 = N(g,'g',{'class':'cl b'}); cloud(s.c2,W.x+Math.round(W.w*.3),W.y+4); cloud(s.c2,W.x-4,W.y+22); cloud(s.c2,W.x+Math.round(W.w*.7),W.y+10);
+  s.rain = R(g,W.x,W.y-8,W.w,W.h+8,'url(#rp)'); s.rain.setAttribute('class','rain');
+  s.flash = R(g,W.x,W.y,W.w,W.h,'#fff',0); s.flash.setAttribute('class','flash');
+  S.push(s);
+  var f = document.getElementById('frames'), b = '#6b4220', h = '#8a5a2b';
+  R(f,W.x-4,W.y-4,W.w+8,4,b); R(f,W.x-4,W.y+W.h,W.w+8,4,b); R(f,W.x-4,W.y,4,W.h,b); R(f,W.x+W.w,W.y,4,W.h,b);
+  R(f,W.x-4,W.y-4,W.w+8,1,h); R(f,W.x+W.w/2-1,W.y,3,W.h,b); R(f,W.x,W.y+W.h/2-1,W.w,3,b);
+  R(f,W.x-8,W.y+W.h+4,W.w+16,5,'#a0703a'); R(f,W.x-8,W.y+W.h+4,W.w+16,1,'#c08a4e');
+});
+
+// ---------- 時間與天氣 ----------
+var code = 0, sr = 6, ss = 18, force = null, KINDS = ['clear','part','over','fog','rain','storm'];
+function kind(c){ if(c>=95)return'storm'; if((c>=51&&c<=67)||(c>=80&&c<=82))return'rain'; if(c===45||c===48)return'fog'; if(c===3||(c>=71&&c<=77))return'over'; if(c===1||c===2)return'part'; return'clear'; }
+var NIGHT = {top:'#0b1030',hor:'#1f2d62',n:1}, DAWN = {top:'#5b6fb0',hor:'#f6a65a',n:.45}, DAY = {top:'#4aa8ee',hor:'#bfe9ff',n:0};
+function sky(h){
+  var st = [[sr-1.5,NIGHT],[sr,DAWN],[sr+1.5,DAY],[ss-1.5,DAY],[ss,DAWN],[ss+1.5,NIGHT]];
+  if (h <= st[0][0] || h >= st[5][0]) return NIGHT;
+  for (var i = 0; i < 5; i++) if (h < st[i+1][0]){ var t = (h-st[i][0])/(st[i+1][0]-st[i][0]), a = st[i][1], b = st[i+1][1];
+    return {top:mix(a.top,b.top,t),hor:mix(a.hor,b.hor,t),n:a.n+(b.n-a.n)*t}; }
+}
+function render(){
+  var d = new Date(), h = d.getHours()+d.getMinutes()/60, k = force || kind(code), c = sky(h), n = c.n;
+  var gy = {fog:.45,over:.4,rain:.55,storm:.7}[k] || 0; if (gy) c = {top:mix(c.top,'#7d8794',gy*(1-n*.6)), hor:mix(c.hor,'#9aa3ad',gy*(1-n*.6)), n:n};
+  var cc = {clear:'#ffffff',part:'#ffffff',fog:'#e8edf0',over:'#d3dae0',rain:'#8d97a6',storm:'#5f6878'}[k];
+  cc = mix(cc,'#3a4260',n*.65);
+  var day = h >= sr && h <= ss, p = day ? (h-sr)/(ss-sr) : ((h<sr?h+24:h)-ss)/(sr+24-ss), dark = (k==='over'||k==='rain'||k==='storm');
+  S.forEach(function(s){
+    var W = s.W;
+    s.bands.forEach(function(r,i){ r.setAttribute('fill', mix(c.top,c.hor,i/3)); });
+    s.stars.setAttribute('opacity', Math.max(0,n-.3)*((k==='clear'||k==='part')?1:.2));
+    if (s.body){
+      s.body.setAttribute('transform','translate('+Math.round(W.x+8+p*(W.w-27))+','+Math.round(W.y+44-Math.sin(Math.PI*p)*36)+')');
+      s.body.setAttribute('fill', day ? '#ffe46b' : '#f4f1d0'); s.body.setAttribute('opacity', dark ? .35 : 1);
+    }
+    s.ground.setAttribute('fill', mix('#5aa05a','#1b3526',n));
+    s.hills.forEach(function(r){ r.setAttribute('fill', mix('#79b86b','#244633',n)); });
+    s.c1.setAttribute('fill', cc); s.c2.setAttribute('fill', cc);
+    s.c1.setAttribute('opacity', k==='clear' ? 0 : (k==='fog' ? .5 : 1)); s.c2.setAttribute('opacity', dark ? 1 : 0);
+    s.rain.setAttribute('opacity', (k==='rain'||k==='storm') ? 1 : 0);
+    s.fog.setAttribute('opacity', k==='fog' ? .7 : 0); s.flash.style.display = k==='storm' ? '' : 'none';
+  });
+  document.getElementById('dim').setAttribute('opacity', (n*.38).toFixed(2));
+  gHands.textContent = '';
+  var a = (h%12)/12*Math.PI*2, m = (h%1)*Math.PI*2;
+  line(gHands,cx,cy,cx+Math.sin(a)*6,cy-Math.cos(a)*6,'#222',2); line(gHands,cx,cy,cx+Math.sin(m)*9,cy-Math.cos(m)*9,'#d9453d',1);
+  var t0 = new Date(d.getFullYear(),d.getMonth(),d.getDate()), left = Math.round((TARGET-t0)/864e5);
+  gNum.textContent = ''; gBanner.textContent = ''; gNY.textContent = '';
+  if (left > 0){ txt(gNum,String(left),cX+cW/2,cY+22,4,'#d9453d'); txt(gNum,'DAYS',cX+cW/2,cY+48,2,'#444'); }
+  else if (left > -EXAM_DAYS){ txt(gNum,'GO!',cX+cW/2,cY+26,5,'#d9453d'); }
+  else {
+    txt(gNum,'END',cX+cW/2,cY+26,4,'#4aa86b');
+    R(gBanner,184,9,112,23,'#d9453d'); R(gBanner,184,9,112,2,'#f2c94c'); R(gBanner,184,30,112,2,'#f2c94c'); R(gBanner,196,0,2,9,'#8a5a2b'); R(gBanner,282,0,2,9,'#8a5a2b');
+    N(gBanner,'text',{x:240,y:26,'text-anchor':'middle','font-size':16,fill:'#fff3c4','font-family':"DotGothic16,'Microsoft JhengHei','PingFang TC',sans-serif"}).textContent = '恭喜會考結束';
+  }
+  // 跨年倒數：每年自動重置，過了 1/1 就改數下一個 1/1
+  var Y = d.getFullYear(), isNY = d.getMonth()===0 && d.getDate()===1, cxs = sx+sw/2;
+  if (isNY){
+    txt(gNY,'HAPPY',cxs,sy+5,2,'#ffd54a'); txt(gNY,'NEW',cxs,sy+17,2,'#ffd54a'); txt(gNY,'YEAR',cxs,sy+29,2,'#ffd54a'); txt(gNY,String(Y),cxs,sy+42,2,'#9fb4ff');
+  } else {
+    var nyLeft = Math.round((new Date(Y+1,0,1)-t0)/864e5);
+    txt(gNY,String(Y+1),cxs,sy+6,2,'#9fb4ff'); txt(gNY,String(nyLeft),cxs,sy+20,3,'#ffd54a'); txt(gNY,'DAYS',cxs,sy+40,2,'#9fb4ff');
+  }
+}
+function hr(s){ var p = s.slice(11).split(':'); return +p[0]+(+p[1])/60; }
+function load(){
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=weather_code&daily=sunrise,sunset&timezone=auto&forecast_days=1')
+    .then(function(r){ return r.json(); })
+    .then(function(j){ code = j.current.weather_code; sr = hr(j.daily.sunrise[0]); ss = hr(j.daily.sunset[0]); render(); })
+    .catch(function(){});
+}
+// 按 W 鍵可預覽各種天氣，再按到最後會回到真實天氣
+addEventListener('keydown', function(e){
+  if (e.key.toLowerCase() !== 'w') return;
+  var i = force ? KINDS.indexOf(force)+1 : 0; force = i < KINDS.length ? KINDS[i] : null; render();
+});
+render(); load();
+setInterval(render, 30000); setInterval(load, 900000);
+</script>
+</body>
+</html>
