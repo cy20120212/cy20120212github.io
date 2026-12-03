@@ -32,7 +32,7 @@ svg{position:fixed;left:0;top:0;width:100vw;height:100vh}
 // ===== 設定 =====
 var TARGET = new Date(2027, 4, 15);   // 116年會考第一天（暫定）：年, 月-1, 日
 var EXAM_DAYS = 2;                    // 會考天數（第一天起算，考完後顯示恭喜）
-var LAT = 22.67, LON = 120.49;        // 屏東
+var LAT = 22.78, LON = 120.50;        // 屏東縣里港鄉
 // =================
 var NS = 'http://www.w3.org/2000/svg';
 function N(p, t, a){ var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
@@ -46,7 +46,7 @@ function line(p, x0, y0, x1, y1, c, t){
   for(;;){ R(p,x0,y0,t,t,c); if(x0===x1&&y0===y1)break; var e2=2*e; if(e2>=dy){e+=dy;x0+=sx;} if(e2<=dx){e+=dx;y0+=sy;} }
 }
 // 像素字型 3x5（不用任何系統字型，所以不會糊）
-var F = {'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001111','D':'110101101101110','A':'010101111101101','Y':'101101010010010','S':'011100010001110','G':'011100101101011','O':'010101101101010','!':'11101','H':'101101111101101','P':'110101110100100','N':'111101101101101','E':'111100110100111','W':'101101101111101','R':'110101110101101'};
+var F = {'0':'111101101101111','1':'010110010010111','2':'111001111100111','3':'111001111001111','4':'101101111001001','5':'111100111001111','6':'111100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001111','D':'110101101101110','A':'010101111101101','Y':'101101010010010','S':'011100010001110','G':'011100101101011','O':'010101101101010','!':'11101','H':'101101111101101','P':'110101110100100','N':'111101101101101','E':'111100110100111','W':'101101101111101','R':'110101110101101','C':'011100100100011'};
 function tw(s, k){ var w = 0; for (var i = 0; i < s.length; i++) w += (s[i]==='!'?1:3)*k + k; return w - k; }
 function txt(p, s, cx, y, k, c){
   var x = Math.round(cx - tw(s,k)/2);
@@ -182,8 +182,15 @@ function render(){
     txt(gNY,'HAPPY',cxs,sy+5,2,'#ffd54a'); txt(gNY,'NEW',cxs,sy+17,2,'#ffd54a'); txt(gNY,'YEAR',cxs,sy+29,2,'#ffd54a'); txt(gNY,String(Y),cxs,sy+42,2,'#9fb4ff');
   } else if (d.getMonth()===11 && d.getDate()===31){
     // 12/31 當天改成倒數小時
-    var hrs = Math.max(1, Math.ceil((new Date(Y+1,0,1)-d)/36e5));
-    txt(gNY,String(Y+1),cxs,sy+6,2,'#9fb4ff'); txt(gNY,String(hrs),cxs,sy+20,3,'#ff6fae'); txt(gNY,'HRS',cxs,sy+40,2,'#5ce1e6');
+    var msLeft = new Date(Y+1,0,1) - d;
+    txt(gNY,String(Y+1),cxs,sy+6,2,'#9fb4ff');
+    if (msLeft <= 60000){   // 最後 1 分鐘：改成秒
+      var sec = Math.max(1, Math.ceil(msLeft/1000));
+      txt(gNY,String(sec),cxs,sy+18,4,sec <= 10 ? '#ff4a4a' : '#ff6fae'); txt(gNY,'SEC',cxs,sy+40,2,'#5ce1e6');
+    } else {
+      var hrs = Math.max(1, Math.ceil(msLeft/36e5));
+      txt(gNY,String(hrs),cxs,sy+20,3,'#ff6fae'); txt(gNY,'HRS',cxs,sy+40,2,'#5ce1e6');
+    }
   } else {
     var nyLeft = Math.round((new Date(Y+1,0,1)-t0)/864e5);
     txt(gNY,String(Y+1),cxs,sy+6,2,'#9fb4ff'); txt(gNY,String(nyLeft),cxs,sy+20,3,'#ffd54a'); txt(gNY,'DAYS',cxs,sy+40,2,'#9fb4ff');
@@ -199,6 +206,7 @@ function fwTick(){
     s.fw.textContent = '';
     s.bursts.forEach(function(b){
       var a = (now-b.t)/2000;
+      if (a < 0) return;
       if (a < .2){ R(s.fw, b.x, Math.round(b.y+(1-a/.2)*34), 2, 3, '#ffffff'); return; }
       var u = (a-.2)/.8, k = Math.min(1,u/.5), rad = b.r*(1-Math.pow(1-k,2)), fall = u > .5 ? (u-.5)*(u-.5)*44 : 0, fade = u < .6 ? 1 : 1-(u-.6)/.4;
       var g = N(s.fw,'g',{fill:b.c,opacity:fade.toFixed(2)});
@@ -210,9 +218,16 @@ function fwTick(){
     });
   });
 }
+function fwSalvo(){   // 倒數歸零的瞬間：兩扇窗同時連發一輪
+  var now = Date.now();
+  S.forEach(function(s, i){
+    var W = s.W; s.bursts = s.bursts || [];
+    for (var k = 0; k < 4; k++) s.bursts.push({t:now+k*220+i*110,x:Math.round(W.x+14+Math.random()*(W.w-28)),y:Math.round(W.y+10+Math.random()*26),c:FWC[(k+i*2)%FWC.length],r:13+Math.floor(Math.random()*7)});
+  });
+}
 function fwSync(){
   var d = new Date(), on = fwForce || (d.getMonth()===0 && d.getDate()===1 && d.getHours()<1);
-  if (on && !fwTimer) fwTimer = setInterval(fwTick, 100);
+  if (on && !fwTimer){ fwTimer = setInterval(fwTick, 100); fwSalvo(); }
   if (!on && fwTimer){ clearInterval(fwTimer); fwTimer = null; S.forEach(function(s){ s.fw.textContent = ''; s.bursts = []; }); }
 }
 function hr(s){ var p = s.slice(11).split(':'); return +p[0]+(+p[1])/60; }
@@ -229,7 +244,7 @@ addEventListener('keydown', function(e){
   var i = force ? KINDS.indexOf(force)+1 : 0; force = i < KINDS.length ? KINDS[i] : null; render();
 });
 render(); load();
-setInterval(render, 10000); setInterval(load, 900000);
+setInterval(render, 500); setInterval(load, 900000);
 </script>
 </body>
 </html>
