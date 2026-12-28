@@ -707,8 +707,10 @@ function lunarOf(q){
 }
 // 下面的 q 都是「台北當天中午」(UTC 04:00)，所以不管瀏覽器在哪個時區，日期都不會差一天
 function solar(m, day){ return function(q){ return q.getUTCMonth() === m && q.getUTCDate() === day; }; }
+var CNY_FIX = {2027:[1,6], 2030:[1,3]};   // 瀏覽器農曆換算在這兩年的春節差一天，這裡校正（西曆月-1、日）
+function lunarFix(m, day, add){ var f = lunar(m,day); return function(q){ var y = q.getUTCFullYear(), t = CNY_FIX[y]; return t ? +q === Date.UTC(y,t[0],t[1]+add,4) : f(q); }; }
 function lunar(m, day){ return function(q){ var l = lunarOf(q); return !!l && l[0] === m && l[1] === day; }; }
-var HOL_TEST = [['xmas',solar(11,25)],['ny',solar(0,1)],['cny',lunar(1,1)],['lantern',lunar(1,15)],['kids',solar(3,4)],['dragon',lunar(5,5)],['moon',lunar(8,15)],['national',solar(9,10)],['halloween',solar(9,31)]];
+var HOL_TEST = [['xmas',solar(11,25)],['ny',solar(0,1)],['cny',lunarFix(1,1,0)],['lantern',lunarFix(1,15,14)],['kids',solar(3,4)],['dragon',lunar(5,5)],['moon',lunar(8,15)],['national',solar(9,10)],['halloween',solar(9,31)]];
 function holDetect(y, m, d){   // 先找今天和還沒到的節日（越近越優先），沒有才找剛過去的
   var order = [], o, i;
   for (o = 0; o <= HOL_WIN; o++) order.push(o);
@@ -758,7 +760,8 @@ function balloon(g, x, y, c, digit){   // 9x11 的氣球（x 是正中央那一�
 }
 function bouquet(g, P, cols, ax, ay, digits){   // 一束氣球：繩子固定在地上的小沙包，氣球本身會微微上下飄
   R(g,ax-3,ay-1,7,3,'#6b4220'); R(g,ax-3,ay-1,7,1,'#8a5a2b');
-  P.forEach(function(p){ line(g,p[0],p[1]+13,ax,ay-1,'#9a9a9a',1); });
+  // 繩子從氣球結的位置（氣球底下 2 格）開始畫，氣球上下飄 1 格時繩子還是接得到，不會斷線
+  P.forEach(function(p){ line(g,p[0],p[1]+11,ax,ay-1,'#9a9a9a',1); });
   P.forEach(function(p, i){ balloon(N(g,'g',{'class':'bob'+(i%2 ? ' b' : '')}),p[0],p[1],cols[i%cols.length],digits ? digits[i] : null); });
 }
 
@@ -772,7 +775,7 @@ var BOW = ["rrr...rrr","rrrr.rrrr","rrrrrrrrr",".rrr.rrr.",".rr...rr."];
 var HAT = ["........ww....","........ww....",".......rrrr...","......rhrrr...",".....rhrrrrr..","....rhrrrrrr..","...rhrrrrrrrr.","..rhrrrrrrrrr.","..wwwwwwwwwwww","..wwwwwwwwwwww"];
 var BAT = ["bb.....bb","bbb.b.bbb","bbbbbbbbb",".b.bbb.b.","....b...."];
 var GHOST = ["...wwwww...","..wwwwwww..",".wwwwwwwww.",".wwkkwkkww.",".wwkkwkkww.","wwwwwwwwwws","wwwwkkkwwws","wwwwkkkwwws","wwwwwwwwwws","wwwwwwwwwws","wwwwwwwwwws","w.w.w.w.w.w"];
-function lanternRed(g, x, len){ var y = hang(g,x,len); spr(g,x-5,y,LR,{G:'#f2c94c',r:'#d9322b',h:'#f07a6c',d:'#a52f29',y:'#f2c94c'}); }
+function lanternRed(g, x, len, base){ var y = hang(g,x,len), c = base || '#d9322b'; spr(g,x-5,y,LR,{G:'#f2c94c',r:c,h:mix(c,'#ffffff',.4),d:mix(c,'#000000',.3),y:'#f2c94c'}); }
 function lanternRound(g, x, len, base){ var y = hang(g,x,len); spr(g,x-4,y,RL,{g:'#f2c94c',a:base,l:mix(base,'#ffffff',.5),b:mix(base,'#000000',.3),y:'#f2c94c'}); }
 function sachet(g, x, len, base){ var y = hang(g,x,len); spr(g,x-4,y,SC,{a:base,l:mix(base,'#ffffff',.5),d:mix(base,'#000000',.3),w:'#ffffff',y:'#f2c94c'}); }
 function couplet(g, x, y, w, h, chars){   // 春聯：紅底金邊，直排四個字
@@ -845,8 +848,8 @@ HB.cny = function(){
   N(g,'text',{x:381,y:106,'text-anchor':'middle','font-size':11,'font-weight':'bold',fill:'#f2c94c','font-family':FF}).textContent = '福';
 };
 HB.lantern = function(){
-  var gl = gGlow, cols = ['#ff6fae','#ff9a4a','#ffd54a','#5ce1e6','#9fff7a','#c9a0ff'];
-  [[108,8],[134,16],[160,6],[300,10],[322,20],[346,6],[368,14]].forEach(function(p, i){ lanternRound(gl,p[0],p[1],cols[i%cols.length]); });
+  var gl = gGlow, cols = ['#ff6fae','#ff9a4a','#e8b923','#2fb8c4','#4cbf5a','#a47be0'];
+  [[108,8],[134,16],[160,6],[300,10],[322,20],[346,6]].forEach(function(p, i){ lanternRed(gl,p[0],p[1],cols[i]); });
 };
 HB.kids = function(){
   var g = gHol;
@@ -858,7 +861,7 @@ HB.dragon = function(){
   [[126,9,'#d9453d'],[156,16,'#4aa86b'],[302,12,'#f2c94c'],[346,18,'#9b6bd6']].forEach(function(p){ sachet(g,p[0],p[1],p[2]); });
   y = hang(g,381,16);   // 粽子串
   [[379,y],[383,y+11],[380,y+22]].forEach(function(p, i){ if (i) R(g,381,p[1]-4,1,4,'#8a6a4a'); spr(g,p[0]-4,p[1],ZZ,{g:'#4f9e47',l:'#7fcf6e',d:'#2f6a2f',r:'#d9322b'}); });
-  R(g,92,66,1,5,'#555'); R(g,92,70,1,3,'#d9322b');   // 艾草：倒掛的一束，紅繩綁著
+  R(g,90,64,5,2,'#6b6b6b'); R(g,92,66,1,5,'#555'); R(g,92,70,1,3,'#d9322b');   // 艾草：倒掛的一束，紅繩綁著
   [-30,-20,-10,0,10,20,30].forEach(function(deg, k){
     a = deg*Math.PI/180; ex = 92+Math.sin(a)*26; ey = 75+Math.cos(a)*26;
     line(g,92,75,ex,ey,k%2 ? '#3f8f4a' : '#5fb25a',1);
@@ -900,6 +903,11 @@ HB.halloween = function(){
 };
 // ---- 追加的細節裝飾（HX）：在 HB 畫完之後疊上去 ----
 var HX = {};
+function hfree(x, y){   // 隨機的亮點／雪花不要落在時鐘、告示牌、日曆、櫃子、窗戶、黑板、講台上
+  return !((x >= 212 && x <= 247 && y >= 22 && y <= 64) || (x >= 203 && x <= 255 && y >= 74 && y <= 138) || (x >= 388 && x <= 448 && y >= 84) ||
+           (x >= 112 && x <= 200 && y >= 64 && y <= 156) || (x >= 258 && x <= 374 && y >= 64 && y <= 156) || (x < 70 && y >= 60 && y <= 200) || (x >= 68 && x <= 114 && y >= 140));
+}
+function dot(g, x, y, w, c){ if (hfree(x,y)) R(g,x,y,w,1,c); }
 function sparkle(g, x, y, c){ R(g,x,y-1,1,3,c); R(g,x-1,y,3,1,c); }
 function snow(g, x, y, w){ for (var i = 0; i < w; i++){ var h = hh(x+i,77) < .35 ? 2 : 1; R(g,x+i,y-h,1,h,'#ffffff'); } R(g,x,y,w,1,'#e3edf7'); }
 function garland(g, x0, x1, y0, sag){   // 松枝花環帶：綠葉加紅果和金鈴鐺
@@ -924,77 +932,69 @@ HX.xmas = function(){
   var g = gHol, gl = gGlow, tA = N(gl,'g',{'class':'tw'}), tB = N(gl,'g',{'class':'tw b'}), i;
   garland(g,100,380,8,6);
   [[78,14],[300,18],[198,24]].forEach(function(p){ hangFlake(g,p[0],p[1]); });
-  snow(g,392,159,52); snow(g,70,147,9); snow(g,97,147,13);   // 積雪：櫃頂、講台（避開講台上的書）
   cane(g,113,223); cane(g,118,222);   // 靠在講台旁的拐杖糖
   R(g,451,218,6,6,'#8a5ad0'); R(g,451,218,6,1,'#b08ae8'); R(g,453,218,2,6,'#f2c94c'); R(g,451,220,6,1,'#f2c94c');   // 疊在紅色禮物上的紫色小禮物
-  for (i = 0; i < 18; i++) R(gl,Math.round(hh(i,61)*470)+4,Math.round(hh(i,62)*190)+10,1,1,'#ffffff');   // 空中飄的雪
-  [[154,58],[318,58],[196,100],[104,70]].forEach(function(p, k){ R(k%2 ? tB : tA,p[0],p[1],1,1,'#ffffff'); });
 };
 HX.ny = function(){
   var g = gHol, gl = gGlow, tA = N(gl,'g',{'class':'tw'}), tB = N(gl,'g',{'class':'tw b'}), i, x, y, c;
-  for (i = 0; i < 9; i++){ x = 104+i*30; c = BUNT[i%6]; R(g,x,14,1,6+i%3*3,c); R(g,x+1,16,1,6+i%3*3,mix(c,'#ffffff',.3)); R(g,x-1,18,1,5+i%3*3,c); }   // 彩帶
-  for (i = 0; i < 40; i++){ x = Math.round(hh(i,71)*400)+60; y = Math.round(hh(i,72)*30)+200; R(g,x,y+(i%4 === 0 ? 20 : 0),2,1,BUNT[i%6]); }   // 地上的彩紙屑
+  for (i = 0; i < 9; i++){ x = 104+i*30; c = BUNT[i%6]; var x0 = x < 240 ? 100 : 240, ry = 8+Math.round(7*Math.sin(Math.PI*(x-x0)/140))+5; R(g,x,ry,1,5+i%3*3,c); R(g,x+1,ry+2,1,4+i%3*3,mix(c,'#ffffff',.3)); R(g,x-1,ry+3,1,3+i%3*3,c); }   // 彩帶
+  for (i = 0; i < 40; i++){ x = Math.round(hh(i,71)*440)+10; y = Math.round(hh(i,72)*30)+235; R(g,x,y,2,1,BUNT[i%6]); }   // 地板上的彩紙屑
   [[120,40],[200,28],[330,40],[372,60],[100,100],[444,60]].forEach(function(p, k){ sparkle(k%2 ? tB : tA,p[0],p[1],k%3 ? '#ffd54a' : '#ffffff'); });
 };
 HX.cny = function(){
   var g = gHol, gl = gGlow, tA = N(gl,'g',{'class':'tw'}), i;
   R(g,462,6,1,14,'#8a6a4a');   // 一長串鞭炮
   for (i = 0; i < 8; i++){ R(g,459+(i%2)*4,20+i*4,3,4,'#d9322b'); R(g,459+(i%2)*4,20+i*4,3,1,'#f2c94c'); R(g,462,20+i*4,1,4,'#8a6a4a'); }
-  R(gl,461,53,3,2,'#ffe46b'); R(tA,460,56,5,1,'#ffb347');
   [[96,18,'#d9322b'],[250,10,'#d9322b'],[404,14,'#d9322b']].forEach(function(p){ var y = hang(g,p[0],p[1],'#f2c94c'); R(g,p[0]-2,y,5,5,'#d9322b'); R(g,p[0]-1,y+1,3,3,'#f2c94c'); R(g,p[0],y+5,1,6,'#d9322b'); R(g,p[0]-1,y+11,3,2,'#d9322b'); });   // 中國結
-  [[86,140,'#d9322b'],[92,141,'#f07a6c']].forEach(function(p){ R(g,p[0],p[1],5,7,p[2]); R(g,p[0]+1,p[1]+2,3,3,'#f2c94c'); });   // 講台上的紅包
-  R(g,100,144,10,4,'#f2c94c'); R(g,98,142,3,3,'#f2c94c'); R(g,109,142,3,3,'#f2c94c'); R(g,101,144,8,1,'#fff1a8');   // 金元寶
-  for (i = 0; i < 16; i++) R(i%2 ? tA : gl,Math.round(hh(i,81)*440)+10,Math.round(hh(i,82)*50)+10,1,1,'#ffd54a');   // 金色亮點
+  [[98,141,'#d9322b'],[104,142,'#f07a6c']].forEach(function(p){ R(g,p[0],p[1],5,6,p[2]); R(g,p[0]+1,p[1]+2,3,3,'#f2c94c'); });   // 講台上的紅包
+  R(g,72,145,7,3,'#f2c94c'); R(g,71,143,2,3,'#f2c94c'); R(g,78,143,2,3,'#f2c94c'); R(g,73,145,5,1,'#fff1a8');   // 金元寶
+  for (i = 0; i < 16; i++) dot(i%2 ? tA : gl,Math.round(hh(i,81)*440)+10,Math.round(hh(i,82)*50)+10,1,'#ffd54a');   // 金色亮點
 };
 HX.lantern = function(){
   var g = gHol, gl = gGlow, tA = N(gl,'g',{'class':'tw'}), i;
-  [[108,8,30],[160,6,32],[300,10,34],[346,6,30],[134,16,40],[322,20,44]].forEach(function(p){   // 燈籠下垂的燈謎紙條
-    var x = p[0]+6, y = p[2]; R(g,x,y-8,1,8,'#8a6a4a'); R(g,x-1,y,4,9,'#fff7e0'); R(g,x-1,y,4,1,'#d9322b'); R(g,x,y+3,2,1,'#c9a98a'); R(g,x,y+5,2,1,'#c9a98a'); });
+  [[108,8],[160,6],[300,10],[346,6],[134,16],[322,20]].forEach(function(p){   // 燈籠流蘇下面綁著的燈謎紙條
+    var x = p[0], y = 6+p[1]+14; R(gl,x,y,1,3,'#8a6a4a'); R(gl,x-1,y+3,4,9,'#fff7e0'); R(gl,x-1,y+3,4,1,'#d9322b'); R(gl,x,y+6,2,1,'#c9a98a'); R(gl,x,y+8,2,1,'#c9a98a'); });
   spr(g,96,141,BOWL,{w:'#fffdf5',p:'#ffb5c8',b:'#b8763a'});   // 講台上的湯圓
-  for (i = 0; i < 12; i++) R(i%2 ? tA : gl,Math.round(hh(i,83)*440)+10,Math.round(hh(i,84)*40)+12,1,1,'#ffe9a0');
+  for (i = 0; i < 12; i++) dot(i%2 ? tA : gl,Math.round(hh(i,83)*440)+10,Math.round(hh(i,84)*40)+12,1,'#ffe9a0');
 };
 HX.kids = function(){
   var g = gHol, gl = gGlow, i, x, y;
-  line(g,462,50,454,34,'#8a6a4a',1); R(g,461,14,1,1,'#555');   // 風箏
+  R(g,461,14,1,1,'#555');   // 風箏
   line(g,462,12,470,28,'#d9322b',1); line(g,462,12,454,28,'#ffd54a',1); line(g,454,28,462,44,'#4aa3ff',1); line(g,470,28,462,44,'#4aa86b',1);
   line(g,462,12,462,44,'#ffffff',1); line(g,454,28,470,28,'#ffffff',1);
   for (i = 0; i < 6; i++) R(g,462+Math.round(Math.sin(i)*2),44+i*3,2,2,BUNT[i%6]);
-  [[80,160,'#e8452f'],[86,160,'#ffd54a'],[92,160,'#4aa3ff']].forEach(function(b, i){ R(g,70+4+i*5,138,5,5,b[2]); R(g,70+4+i*5,138,5,1,mix(b[2],'#ffffff',.4)); });   // 講台上的積木
+  [[0,'#e8452f'],[1,'#ffd54a'],[2,'#4aa3ff']].forEach(function(b){ R(g,98+b[0]*4,143,4,5,b[1]); R(g,98+b[0]*4,143,4,1,mix(b[1],'#ffffff',.4)); });   // 講台上的積木
   [[116,14],[190,10],[300,12],[360,16]].forEach(function(p){ var y = hang(g,p[0],p[1],'#c9c9d9'); spr(g,p[0]-5,y,CRANE,{w:'#ffffff'}); R(g,p[0]-5,y+1,2,1,'#ff6fae'); R(g,p[0]+4,y+1,2,1,'#5ce1e6'); });   // 紙鶴
-  for (i = 0; i < 14; i++){ x = Math.round(hh(i,85)*430)+20; y = Math.round(hh(i,86)*20)+210; R(g,x,y,2,2,BUNT[i%6]); }
+  for (i = 0; i < 24; i++){ x = Math.round(hh(i,85)*440)+10; y = Math.round(hh(i,86)*30)+235; R(g,x,y,2,1,BUNT[i%6]); }   // 地板上的彩紙屑
 };
 HX.dragon = function(){
   var g = gHol, gl = gGlow, i;
-  spr(g,84,46,BOAT,{r:'#d9322b',y:'#f2c94c',b:'#6b4220',g:'#ffd54a'}); R(g,97,40,1,6,'#6b4220'); R(g,98,40,5,3,'#d9322b');   // 龍舟
+  R(g,79,35,26,20,'#8a5a2b'); R(g,80,36,24,18,'#f6edd2'); R(g,80,36,24,1,'#d9c9a0'); spr(g,84,46,BOAT,{r:'#d9322b',y:'#f2c94c',b:'#6b4220',g:'#ffd54a'}); R(g,97,40,1,6,'#6b4220'); R(g,98,40,5,3,'#d9322b'); R(g,91,6,1,29,'#8a6a4a');   // 龍舟
   for (i = 0; i < 3; i++) R(g,86+i*5,43,2,3,'#4a7a2a');
   [[98,141,'#4f9e47'],[104,142,'#7fcf6e']].forEach(function(p){ R(g,p[0],p[1],5,5,p[2]); R(g,p[0]+1,p[1]-1,3,1,p[2]); R(g,p[0]+2,p[1]+2,1,3,'#d9322b'); });   // 講台上的粽子
   [[170,16],[248,12]].forEach(function(p){ R(g,p[0],6,1,p[1],'#8a6a4a'); [0,1,2].forEach(function(k){ R(g,p[0]-2,6+p[1]+k*6,5,4,['#4f9e47','#d9453d','#f2c94c'][k]); }); });   // 彩色五毒掛飾
-  R(g,444,205,2,26,'#6b4220'); R(g,448,205,2,26,'#6b4220'); R(g,440,222,14,10,'#b8763a'); R(g,440,222,14,2,'#d9a066');
 };
 HX.moon = function(){
   var g = gHol, gl = gGlow, tA = N(gl,'g',{'class':'tw'}), tB = N(gl,'g',{'class':'tw b'}), i;
-  spr(g,455,223,RAB,{w:'#f4f4ff',k:'#d9322b'}); R(g,456,215,1,8,'#f4f4ff'); R(g,459,215,1,8,'#f4f4ff'); R(g,456,215,1,3,'#ffb5c8');   // 兔子燈
-  R(gl,457,228,3,4,'#ffe9a0');
-  for (i = 0; i < 20; i++) R(i%2 ? tB : tA,Math.round(hh(i,91)*180)+4,Math.round(hh(i,92)*60)+8,1,1,'#fff3c0');
-  [[196,110],[250,94],[264,60]].forEach(function(p, k){ sparkle(k%2 ? tB : tA,p[0],p[1],'#fff3c0'); });
-  R(g,376,118,10,5,'#8a5a2b'); R(g,376,117,10,1,'#d9a066'); R(g,378,114,6,3,'#f2c94c');   // 牆邊的月餅盒
+  var rb = N(g,'g',{transform:'translate(455,214) scale(2)'}), rl = N(gl,'g',{transform:'translate(455,214) scale(2)'});   // 兔子燈（放大兩倍）
+  spr(rb,0,0,RAB,{w:'#f4f4ff',k:'#d9322b'}); R(rb,0,-5,1,5,'#f4f4ff'); R(rb,3,-5,1,5,'#f4f4ff'); R(rb,0,-5,1,2,'#ffb5c8'); R(rb,3,-5,1,2,'#ffb5c8'); R(rl,1,6,2,2,'#ffe9a0');
+  for (i = 0; i < 20; i++) dot(i%2 ? tB : tA,Math.round(hh(i,91)*180)+4,Math.round(hh(i,92)*60)+8,1,'#fff3c0');
+  [[256,100],[264,60],[200,40]].forEach(function(p, k){ sparkle(k%2 ? tB : tA,p[0],p[1],'#fff3c0'); });
 };
 HX.national = function(){
   var g = gHol, i, x;
   R(g,450,14,28,16,'#d9322b'); R(g,450,14,28,1,'#f2c94c'); R(g,450,29,28,1,'#f2c94c'); R(g,452,6,1,8,'#8a6a4a'); R(g,476,6,1,8,'#8a6a4a');
   txt(g,'1010',464,18,1,'#ffffff');   // 雙十
-  R(g,436,226,12,6,'#6b4220');
-  [[438,200],[442,196],[446,202]].forEach(function(p){ R(g,p[0],p[1],1,26-(p[1]-196),'#8a6a4a'); R(g,p[0]+1,p[1],8,5,'#d9322b'); R(g,p[0]+1,p[1],4,3,'#2a3f94'); R(g,p[0]+2,p[1]+1,2,1,'#ffffff'); });
-  for (i = 0; i < 9; i++){ x = 104+i*30; R(g,x,14,1,5,['#d9322b','#ffffff','#2a3f94'][i%3]); R(g,x+1,14,1,4,['#ffffff','#2a3f94','#d9322b'][i%3]); }
+  R(g,452,225,14,7,'#6b4220'); R(g,452,225,14,1,'#8a5a2b'); R(g,453,226,1,6,'#8a5a2b');   // 插小國旗的盆子
+  [[455,198],[460,190],[465,200]].forEach(function(p){ R(g,p[0],p[1],1,225-p[1],'#8a6a4a'); });
+  [[455,198],[460,190],[465,200]].forEach(function(p){ R(g,p[0]+1,p[1],11,7,'#d9322b'); R(g,p[0]+1,p[1],5,4,'#2a3f94'); R(g,p[0]+3,p[1]+1,1,2,'#ffffff'); R(g,p[0]+2,p[1]+2,3,1,'#ffffff'); });
 };
 HX.halloween = function(){
   var g = gHol, gl = gGlow, tA = N(gl,'g',{'class':'tw'}), i;
-  spr(g,222,26,WHAT,{k:'#2a2438',y:'#f2c94c'});   // 時鐘戴巫師帽
+  spr(g,223,26,WHAT,{k:'#2a2438',y:'#f2c94c'});   // 時鐘戴巫師帽
   [[152,22],[336,30]].forEach(function(p){ R(g,p[0],6,1,p[1]-6,'#c9c9d9'); R(g,p[0]-1,p[1],3,3,'#1f1a2a'); R(g,p[0]-3,p[1]-1,2,1,'#1f1a2a'); R(g,p[0]+2,p[1]-1,2,1,'#1f1a2a'); R(g,p[0]-3,p[1]+3,2,1,'#1f1a2a'); R(g,p[0]+2,p[1]+3,2,1,'#1f1a2a'); });
   spr(N(g,'g',{'class':'bob b'}),96,24,GHOST,{w:'#f4f4ff',s:'#c9c9e8',k:'#2a2438'});
-  R(g,112,60,6,5,'#6b4220'); R(g,111,59,8,1,'#8a5a2b'); R(g,113,56,4,3,'#f08a24');   // 糖果籃
-  [[114,57,'#ffd54a'],[116,57,'#ff6fae']].forEach(function(p){ R(g,p[0],p[1]-1,2,2,p[2]); });
-  for (i = 0; i < 6; i++) R(i%2 ? tA : gl,Math.round(hh(i,93)*420)+20,Math.round(hh(i,94)*40)+12,2,1,'#ffe46b');   // 飄動的鬼火
+  for (i = 0; i < 6; i++) dot(i%2 ? tA : gl,Math.round(hh(i,93)*420)+20,Math.round(hh(i,94)*40)+12,2,'#ffe46b');   // 飄動的鬼火
 };
 // ---------- Steam 風格的成就通知 ----------
 var toastQ = [], toastBusy = false;
