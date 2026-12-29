@@ -301,6 +301,8 @@ WIN.forEach(function(W, i){
     if (hh(u,5) < .3) part(s,s.mt,X(u),W.y+64-ma+2+Math.floor(hh(u,6)*Math.max(1,ma-mb-3)),2,1,'#92b4da','#1a2a58');   // 山壁岩紋
     if (hh(u,7) < .18) part(s,s.mt,X(u),W.y+64-mb+2+Math.floor(hh(u,8)*Math.max(1,mb-3)),2,1,'#7499c6','#16224a');
   }
+  s.rb = N(g,'g',{opacity:0,transform:'translate('+(W.x-W.u0)+','+W.y+')','fill':'none','stroke-width':1.7});   // 彩虹：七道同心半圓，被山坡與雲蓋住兩端
+  ['#ff6b6b','#ffa94d','#ffe066','#8ce99a','#66d9e8','#74a8ff','#b197fc'].forEach(function(c, i){ var r = 74-i*1.7; N(s.rb,'path',{d:'M'+(96-r)+',88 A'+r+','+r+' 0 0 1 '+(96+r)+',88',stroke:c}); });
   s.c1 = N(g,'g',{'class':'cl'}); cloud(s.c1,X(10),W.y+12); cloud(s.c1,X(88),W.y+26); cloud(s.c1,X(140),W.y+8);
   s.c2 = N(g,'g',{'class':'cl b'}); cloud(s.c2,X(40),W.y+4); cloud(s.c2,X(-4),W.y+22); cloud(s.c2,X(120),W.y+16); cloud(s.c2,X(70),W.y+24);
   s.bc = N(g,'g',{display:'none'}); bearCloud(s.bc);   // 熊形雲（平常隱藏，偶爾才會飄過）
@@ -346,6 +348,19 @@ WIN.forEach(function(W, i){
     part(s,g,bx-2,gb-3,5,1,'#3c8c46','#163020'); part(s,g,bx-3,gb-2,7,1,'#3c8c46','#163020'); part(s,g,bx-4,gb-1,9,2,'#327a3c','#12281a');
     part(s,g,bx-1,gb-3,2,1,'#62b862','#24472f'); part(s,g,bx-3,gb-2,1,1,'#62b862','#24472f'); part(s,g,bx+2,gb-1,2,1,'#276a39','#0e2418');
   });
+  // 地面覆蓋層：積雪（山坡、草地、圍籬頂都變白）與雨後的濕地、水窪。透明度由 WXA.snow / WXA.wet 控制，在樹木下面
+  s.sng = N(g,'g',{opacity:0}); s.wtg = N(g,'g',{opacity:0});
+  part(s,s.sng,W.x,gb,W.w,12,'#f2f6fb','#4b567f');
+  for (u = W.u0; u < W.u0+W.w; u += 4){
+    var sh1 = hill1(u), sh2 = Math.round(5+3*Math.sin(u/13+1)+2*Math.sin(u/5));
+    part(s,s.sng,X(u),W.y+64-sh1,4,2+Math.floor((sh1-sh2)*.5),'#e6eef8','#414c78'); part(s,s.sng,X(u),W.y+64-sh2,4,sh2,'#f2f6fb','#4b567f');
+    part(s,s.wtg,X(u),W.y+64-sh2,4,sh2,'#1d4a2a','#0a1a12',.22);
+  }
+  for (u = W.u0; u <= ue; u++){ if (Math.abs(u-80) > 5 && u%6 === 0) part(s,s.sng,X(u)-1,gb-5,3,2,'#ffffff','#5a668f'); }   // 圍籬頂上的雪
+  [12,64,118,160].forEach(function(bu2){ if (bu2+5 < W.u0 || bu2-5 > W.u0+W.w) return; part(s,s.sng,X(bu2)-3,gb-4,7,2,'#f2f6fb','#4b567f'); });   // 灌木上的雪
+  part(s,s.wtg,W.x,gb,W.w,12,'#1d4a2a','#0a1a12',.25);   // 雨後的地面只是顏色變深一點，不是積水
+  s.pud = N(g,'g',{opacity:0});   // 水窪：只有雨下很久才會出現，小小幾灘，避開小徑
+  for (var pi = 0; pi < 4; pi++){ var pw = 3+Math.floor(hh(pi+W.x,31)*4), pu = W.u0+6+Math.floor(hh(pi+W.x,32)*(W.w-pw-12)); if (Math.abs(pu-80) < 18) pu += 22; if (pu+pw > W.u0+W.w-2) continue; part(s,s.pud,X(pu),gb+5+Math.floor(hh(pi+W.x,33)*6),pw,1,'#9fc0dc','#3e5a96',.7); }
   TREES.forEach(function(t){
     if (t.u+t.rx+2 < W.u0 || t.u-t.rx-2 > W.u0+W.w) return;
     var tx = X(t.u), hz = t.d*.2, cb = W.y+t.cy+t.bot, tb = W.y+t.base, top = cb-6, Ht = tb-top, tw = t.tw, k, rb = rng(900+t.u);
@@ -383,8 +398,12 @@ WIN.forEach(function(W, i){
   s.pt = N(g,'g',{}); s.ptp = mkPool(s.pt);
   s.fw = N(g,'g',{}); s.fwp = mkPool(s.fw); s.fg = R(g,W.x,W.y,W.w,W.h,'#fff',0); s.sh = []; s.fp = []; s.fd = []; s.glow = 0; s.rd = []; s.rs = []; s.rr = [];
   s.fog = R(g,W.x,W.y,W.w,W.h,'#e6ebef',0);
-  s.rain = N(g,'g',{}); s.rnp = mkPool(s.rain);
-  s.flash = R(g,W.x,W.y,W.w,W.h,'#fff',0); s.flash.setAttribute('class','flash');
+  s.mist = N(g,'g',{'class':'cl b',opacity:0});   // 飄動的薄霧：幾條長長的淡色霧帶，慢慢左右漂
+  [[-30,40,W.w*.8,4],[W.w*.3,48,W.w*.9,5],[-10,56,W.w*1.1,4],[W.w*.5,34,W.w*.7,3],[-40,28,W.w*.6,3]].forEach(function(m){ R(s.mist,W.x+m[0],W.y+m[1],m[2],m[3],'#f1f4f7',.5); R(s.mist,W.x+m[0]+4,W.y+m[1]-1,m[2]-8,1,'#f1f4f7',.3); });
+  s.bolt = N(g,'g',{}); s.bp = mkPool(s.bolt);
+  s.sn = N(g,'g',{opacity:0}); s.snp = mkPool(s.sn); s.sf = [];
+  s.rain = N(g,'g',{}); s.rnp = mkPool(s.rain); s.gp = mkPool(s.rain); s.gd = [];   // gp：玻璃上的水珠
+  s.flash = R(g,W.x,W.y,W.w,W.h,'#fff',0);
   S.push(s);
   var f = document.getElementById('frames'), b = '#6b4220', h = '#8a5a2b';
   R(f,W.x-4,W.y-4,W.w+8,4,b); R(f,W.x-4,W.y+W.h,W.w+8,4,b); R(f,W.x-4,W.y,4,W.h,b); R(f,W.x+W.w,W.y,4,W.h,b);
@@ -413,8 +432,21 @@ function flowerSet(f, bud, bloom, n){
 // ---------- 時間與天氣 ----------
 var ptTimer = null, petals = [], gradForce = null, lastFk = '', nightN = 0, lastBk = '', bandCols = [], lastNumKey = '', lastNyKey = '', clockKey = -1;
 var fwForce = false, fwTimer = null, FWC = ['#ff6fae','#5ce1e6','#ffd54a','#9fff7a','#ff9a4a','#c9a0ff'];
-var code = 0, sr = 6, ss = 18, force = null, KINDS = ['clear','part','over','fog','rain','storm'];
-function kind(c){ if(c>=95)return'storm'; if((c>=51&&c<=67)||(c>=80&&c<=82))return'rain'; if(c===45||c===48)return'fog'; if(c===3||(c>=71&&c<=77))return'over'; if(c===1||c===2)return'part'; return'clear'; }
+var code = 0, sr = 6, ss = 18, force = null, KINDS = ['clear','part','over','fog','drizzle','rain','heavy','storm','snow','blizzard'];
+function kind(c){   // WMO 天氣代碼 → 畫面上的天氣種類（毛毛雨／一般雨／大雨／雷雨／小雪／大雪都分開）
+  if (c >= 95) return 'storm';
+  if (c === 65 || c === 66 || c === 67 || c === 82) return 'heavy';
+  if (c === 51 || c === 53 || c === 55 || c === 56 || c === 57) return 'drizzle';
+  if ((c >= 61 && c <= 63) || c === 80 || c === 81) return 'rain';
+  if (c === 75 || c === 86) return 'blizzard';
+  if (c === 71 || c === 73 || c === 77 || c === 85) return 'snow';
+  if (c === 45 || c === 48) return 'fog';
+  if (c === 3) return 'over';
+  if (c === 1 || c === 2) return 'part';
+  return 'clear';
+}
+function wetK(k){ return k === 'drizzle' || k === 'rain' || k === 'heavy' || k === 'storm'; }
+function snowK(k){ return k === 'snow' || k === 'blizzard'; }
 var NIGHT = {top:'#0b1030',hor:'#1f2d62',n:1}, DAWN = {top:'#5b6fb0',hor:'#f6a65a',n:.45}, DAY = {top:'#4aa8ee',hor:'#bfe9ff',n:0};
 function sky(h){
   var st = [[sr-1.5,NIGHT],[sr,DAWN],[sr+1.5,DAY],[ss-1.5,DAY],[ss,DAWN],[ss+1.5,NIGHT]];
@@ -447,12 +479,41 @@ function drawClock(){
   hand(gHands,sa,10,'#2f6bd1',0,2);   // 秒針（藍色，帶一小段尾巴）
   R(gHands,cx-1,cy-1,3,3,'#222'); R(gHands,cx,cy,1,1,'#9a9a9a');   // 中心軸：3x3，正中央就是軸心像素
 }
+// 天氣過渡：換天氣（包含自動模式抓到新的天氣、按 W 預覽）時，雲量、雲色、天空灰度、雨、霧、太陽亮度都是慢慢漸變過去，
+// 大約 3 秒；過渡中 render 每 80ms 跑一次，漸變完成就回到每 500ms 一次
+var WXV = null, wxLast = 0, wxRaw = 0, wxTimer = null, wxWet = false, wxSnow = false, WXA = null;
+// 每種天氣的目標值：gy 天空灰度、col 雲色、c1/c2 兩層雲、mt 遠山清晰度、rain/sn 雨雪層透明度、fog 霧、mist 飄動的薄霧、dk 太陽變暗、stars 星星、
+// stm 雷雨（才會打雷）、ri 雨量、sri 雪量
+var WXT = {
+  clear:   {gy:0,  col:'#ffffff', c1:0,  c2:0, mt:1,   rain:0, sn:0, fog:0,  mist:0,   dk:0,  stars:1,  stm:0, ri:0,   sri:0},
+  part:    {gy:0,  col:'#ffffff', c1:1,  c2:0, mt:1,   rain:0, sn:0, fog:0,  mist:0,   dk:0,  stars:1,  stm:0, ri:0,   sri:0},
+  over:    {gy:.4, col:'#d3dae0', c1:1,  c2:1, mt:.6,  rain:0, sn:0, fog:0,  mist:.1,  dk:1,  stars:.2, stm:0, ri:0,   sri:0},
+  fog:     {gy:.45,col:'#e8edf0', c1:.5, c2:0, mt:.25, rain:0, sn:0, fog:.7, mist:.8,  dk:0,  stars:.2, stm:0, ri:0,   sri:0},
+  drizzle: {gy:.3, col:'#b9c1cc', c1:1,  c2:1, mt:.5,  rain:.7,sn:0, fog:0,  mist:.25, dk:.6, stars:.2, stm:0, ri:.3,  sri:0},
+  rain:    {gy:.55,col:'#8d97a6', c1:1,  c2:1, mt:.35, rain:1, sn:0, fog:0,  mist:.15, dk:1,  stars:.2, stm:0, ri:.65, sri:0},
+  heavy:   {gy:.65,col:'#707a8c', c1:1,  c2:1, mt:.3,  rain:1, sn:0, fog:.12,mist:.3,  dk:1,  stars:.2, stm:0, ri:1.05,sri:0},
+  storm:   {gy:.7, col:'#5f6878', c1:1,  c2:1, mt:.3,  rain:1, sn:0, fog:0,  mist:.2,  dk:1,  stars:.2, stm:1, ri:1.4, sri:0},
+  snow:    {gy:.42,col:'#dfe4ea', c1:1,  c2:1, mt:.55, rain:0, sn:1, fog:.1, mist:.2,  dk:.5, stars:.2, stm:0, ri:0,   sri:.55},
+  blizzard:{gy:.55,col:'#cfd6de', c1:1,  c2:1, mt:.25, rain:0, sn:1, fog:.35,mist:.45, dk:.7, stars:.2, stm:0, ri:0,   sri:1.5}
+};
+function wxTarget(k){ var t = WXT[k], r = hx(t.col), o = {r:r[0], g:r[1], b:r[2]}, q; for (q in t) if (q !== 'col') o[q] = t[q]; return o; }
+function wxStep(k){   // 回傳 true＝還在過渡中
+  var T = wxTarget(k), now = performance.now(), dt = Math.min(1000,now-wxLast), raw = Math.min(60000,now-wxRaw), f = 1-Math.exp(-dt/900), moving = false, q, d, mul = force ? 12 : 1;
+  wxLast = now; wxRaw = now;
+  if (!WXV){ WXV = T; WXA = {snow:T.sri > 0 ? .75 : 0, wet:T.ri > 0 ? .85 : 0, rb:0}; return false; }
+  // 地面的積雪與濕潤是慢慢累積、慢慢消退的（預覽模式加快 12 倍，才看得到）
+  WXA.snow = Math.max(0,Math.min(1,WXA.snow+(WXV.sri > .05 ? raw/1000*WXV.sri/90 : -raw/1000/360)*mul));
+  WXA.wet = Math.max(0,Math.min(1,WXA.wet+(WXV.ri > .05 ? raw/1000*Math.min(1,WXV.ri)/25 : -raw/1000/300)*mul));
+  if (document.hidden){ WXV = T; return false; }   // 分頁在背景時直接到位
+  for (q in T){ d = T[q]-WXV[q]; if (Math.abs(d) < ((q === 'r' || q === 'g' || q === 'b') ? .6 : .004)) WXV[q] = T[q]; else { WXV[q] += d*f; moving = true; } }
+  return moving;
+}
+function hexRGB(r, g, b){ return '#'+[r,g,b].map(function(v){ v = Math.round(v); return (v<16?'0':'')+v.toString(16); }).join(''); }
 function render(){
   var d = new Date(), h = d.getHours()+d.getMinutes()/60, k = force || kind(code), c = fwForce ? NIGHT : sky(h), n = c.n;
-  var gy = {fog:.45,over:.4,rain:.55,storm:.7}[k] || 0; if (gy) c = {top:mix(c.top,'#7d8794',gy*(1-n*.6)), hor:mix(c.hor,'#9aa3ad',gy*(1-n*.6)), n:n};
-  var cc = {clear:'#ffffff',part:'#ffffff',fog:'#e8edf0',over:'#d3dae0',rain:'#8d97a6',storm:'#5f6878'}[k];
-  cc = mix(cc,'#3a4260',n*.65);
-  var day = h >= sr && h <= ss, p = day ? (h-sr)/(ss-sr) : ((h<sr?h+24:h)-ss)/(sr+24-ss), dark = (k==='over'||k==='rain'||k==='storm');
+  var wxMoving = wxStep(k), V = WXV, wxW = wetK(k), wxS = snowK(k), gy = V.gy; if (gy > .001) c = {top:mix(c.top,'#7d8794',gy*(1-n*.6)), hor:mix(c.hor,'#9aa3ad',gy*(1-n*.6)), n:n};
+  var cc = mix(hexRGB(V.r,V.g,V.b),'#3a4260',n*.65);
+  var day = h >= sr && h <= ss, p = day ? (h-sr)/(ss-sr) : ((h<sr?h+24:h)-ss)/(sr+24-ss);
   var t0 = new Date(d.getFullYear(),d.getMonth(),d.getDate()), gf = gradForce;
   // 鳳凰花：畢業前 BUD_DAYS 天才長出花苞，最後 BLOOM_DAYS 天從花苞開到盛開；畢業當天花瓣飄落
   var fd = (GRAD-d)/864e5, PV = {plain:[0,0],few:[.45,0],bud:[1,0],half:[1,.5],full:[1,1],petal:[1,1]};
@@ -465,17 +526,22 @@ function render(){
   S.forEach(function(s){
     var W = s.W;
     if (bch) s.bands.forEach(function(r,i){ r.setAttribute('fill', bandCols[i]); });
-    pset(s.stars,'opacity', Math.max(0,n-.3)*((k==='clear'||k==='part')?1:.2));
+    pset(s.stars,'opacity', (Math.max(0,n-.3)*V.stars).toFixed(3));
+    pset(s.sng,'opacity', WXA.snow.toFixed(3)); pset(s.wtg,'opacity', (WXA.wet*(1-WXA.snow*.8)).toFixed(3)); pset(s.pud,'opacity', (Math.max(0,(WXA.wet-.45)/.55)*(1-WXA.snow)).toFixed(3)); pset(s.rb,'opacity', WXA.rb.toFixed(3)); pset(s.mist,'opacity', V.mist.toFixed(3)); pset(s.sn,'opacity', V.sn.toFixed(3));
     pset(s.body,'transform','translate('+Math.round(W.x+bu-W.u0)+','+Math.round(W.y+bv)+')');
-    pset(s.body,'fill', day ? '#ffe46b' : '#f4f1d0'); pset(s.body,'opacity', dark ? .35 : 1);
+    pset(s.body,'fill', day ? '#ffe46b' : '#f4f1d0'); pset(s.body,'opacity', (1-.65*V.dk).toFixed(3));
     pset(s.c1,'fill', cc); pset(s.c2,'fill', cc); pset(s.bc,'fill', cc);
-    pset(s.c1,'opacity', k==='clear' ? 0 : (k==='fog' ? .5 : 1)); pset(s.c2,'opacity', dark ? 1 : 0);
-    pset(s.mt,'opacity', {clear:1,part:1,over:.6,rain:.35,storm:.3,fog:.25}[k]);
-    pset(s.rain,'opacity', (k==='rain'||k==='storm') ? 1 : 0);
-    pset(s.fog,'opacity', k==='fog' ? .7 : 0); s.flash.style.display = k==='storm' ? '' : 'none';
+    pset(s.c1,'opacity', V.c1.toFixed(3)); pset(s.c2,'opacity', V.c2.toFixed(3));
+    pset(s.mt,'opacity', V.mt.toFixed(3));
+    pset(s.rain,'opacity', V.rain.toFixed(3));
+    pset(s.fog,'opacity', V.fog.toFixed(3)); 
     if (fchg){ s.parts.forEach(function(q){ q[0].setAttribute('fill', mix(q[1],q[2],n*q[3])); }); s.fls.forEach(function(f){ flowerSet(f,bp,bl,n); }); }
   });
-  petSync(petOn); rainSync(k);
+  // 彩虹：雨剛停、還是白天、天空有光的時候出現，隨著地面慢慢變乾而淡出
+  var rbT = (!wxW && !wxS && WXA.wet > .15 && n < .3 && (k === 'clear' || k === 'part' || k === 'over')) ? Math.min(.6,(WXA.wet-.1)*1.1)*(1-n/.3) : 0;
+  WXA.rb += (rbT-WXA.rb)*.25; if (Math.abs(rbT-WXA.rb) < .004) WXA.rb = rbT;
+  wxWet = wxW; wxSnow = wxS; petSync(petOn); rainSync(wxW ? k : (V.rain > .02 ? (rainK || 'rain') : k)); snowSync(wxS || V.sn > .02);   // 雨雪要等淡出完才真的停
+  if (wxMoving && !wxTimer) wxTimer = setTimeout(function(){ wxTimer = null; render(); }, 80);
   document.getElementById('dim').setAttribute('opacity', (n*.38).toFixed(2));
   drawClock();
   var t0 = new Date(d.getFullYear(),d.getMonth(),d.getDate()), left = Math.round((TARGET-t0)/864e5);
@@ -624,7 +690,7 @@ function rainTick(quiet){
   rtk++; wd = rainWind();
   var cols = [col(0),col(.34),col(.67),col(1)], cz = function(z){ return cols[Math.min(3,(z*4)|0)]; };   // 每個 tick 只算 4 種顏色
   S.forEach(function(s){
-    var W = s.W, gb = W.y+64, rate = W.w/(st ? 9 : 20), n = Math.floor(rate)+(Math.random() < rate%1 ? 1 : 0), i, z, term, g = s.rain;
+    var W = s.W, gb = W.y+64, rate = W.w*(WXV ? WXV.ri : .65)/13, n = wxWet ? Math.floor(rate)+(Math.random() < rate%1 ? 1 : 0) : 0, i, z, term, g = s.rain;
     for (i = 0; i < n; i++){
       z = Math.random(); term = 2.5+z*2.7;
       s.rd.push({x:W.x-8-Math.max(0,wd)*26+Math.random()*(W.w+16+Math.abs(wd)*26), y:W.y-6-Math.random()*10, vx:wd*.5, vy:term*.5, z:z, term:term, land:gb+1+z*10});
@@ -650,22 +716,90 @@ function rainTick(quiet){
       if (rad > 1){ pr(s.rnp,x-rad+1,y-1,rad-1,1,c,o*.8); pr(s.rnp,x+1,y-1,rad-1,1,c,o*.8); }
     });
     s.rd.forEach(function(d){   // 雨絲：沿著速度方向拖一小段殘影（長度＝速度），斜的就拆成階梯狀小方塊
-      var L = Math.max(2,Math.round(d.vy*1.1)), dx = Math.round(d.vx*1.1), ns = Math.abs(dx)+1, sg = dx > 0 ? 1 : -1, sh = Math.ceil(L/ns), j, hx = Math.round(d.x), hy = Math.round(d.y), c = cz(d.z), o = .4+d.z*.5;
+      var L = Math.max(2,Math.round(d.vy*1.1)), dx = Math.round(d.vx*1.1), ns = Math.abs(dx)+1, sg = dx > 0 ? 1 : -1, sh = Math.ceil(L/ns), j, hx = Math.round(d.x), hy = Math.round(d.y), c = cz(d.z), o = (.4+d.z*.5)*(.6+.4*Math.min(1,(WXV ? WXV.ri : .65)/.65));
       for (j = 0; j < ns; j++){ var yy = hy-(j+1)*sh; if (yy+sh > d.land+1) sh = Math.max(1,d.land+1-yy); pr(s.rnp,hx-sg*j,yy,1,sh,c,o); }
     });
     s.rs.forEach(function(p){ pr(s.rnp,Math.round(p.x),Math.round(p.y),1,1,cols[3],.3+p.z*.3); });
     pend(s.rnp);
+    // 玻璃上的水珠：黏在窗上，停一會兒就突然滑下一小段、留下水痕，滑到底就消失
+    var gcol = mix('#eaf4ff','#6a78a8',nightN*.5), W2 = W;
+    if (wxWet && s.gd.length < 3+Math.round(WXV.ri*9) && Math.random() < .08*Math.min(1.5,WXV.ri)) s.gd.push({x:W2.x+2+Math.floor(Math.random()*(W2.w-4)), y:W2.y+2+Math.random()*W2.h*.6, vy:0, hold:10+Math.random()*60, ty:0, slide:0, age:0, big:Math.random() < .35});
+    s.gd = s.gd.filter(function(q){
+      q.age++;
+      if (q.vy > 0){ q.y += q.vy; if (--q.slide <= 0){ q.vy = 0; q.hold = 20+Math.random()*90; } }
+      else if (--q.hold <= 0){ q.vy = .5+Math.random()*.9; q.slide = 4+Math.random()*9; if (!q.ty) q.ty = q.y; }
+      return q.y < W2.y+W2.h && q.age < 700;
+    });
+    s.gd.forEach(function(q){
+      var x = Math.round(q.x), y = Math.round(q.y);
+      if (q.ty) pr(s.gp,x,Math.round(q.ty),1,Math.max(1,y-Math.round(q.ty)),gcol,.22);
+      pr(s.gp,x,y,q.big ? 2 : 1,q.big ? 3 : 2,gcol,.6); pr(s.gp,x,y+(q.big ? 3 : 2),q.big ? 2 : 1,1,'#6f88b0',.35);
+    });
+    pend(s.gp);
+  });
+  if (!quiet) ltStep();
+}
+// 閃電：雷雨時隔幾秒打一道鋸齒狀的閃電（連同分支），兩扇窗同時閃一下、再補一下餘光
+var LT = {cd:90, ph:-1, tk:0, segs:[]};
+function ltBuild(){
+  var u = 15+Math.random()*140, y = -2, p = [[u,y]], segs = [], nu, ny, j, bu, by, bp;
+  while (y < 60){
+    ny = y+4+Math.random()*6; nu = u+(Math.random()-.5)*16; p.push([nu,ny]);
+    if (y > 10 && Math.random() < .3){ bp = [[nu,ny]]; bu = nu; by = ny; for (j = 0; j < 3; j++){ by += 4+Math.random()*4; bu += (Math.random()-.4)*12; bp.push([bu,by]); } segs.push(bp); }
+    u = nu; y = ny;
+  }
+  segs.push(p); LT.segs = segs;
+}
+function ltDraw(on, fl){
+  S.forEach(function(s){
+    var W = s.W;
+    pset(s.flash,'opacity', fl.toFixed(2));
+    if (on) LT.segs.forEach(function(pl){
+      for (var i = 0; i < pl.length-1; i++) bres(Math.round(W.x+pl[i][0]-W.u0),Math.round(W.y+pl[i][1]),Math.round(W.x+pl[i+1][0]-W.u0),Math.round(W.y+pl[i+1][1])).forEach(function(q){
+        pr(s.bp,q[0]-1,q[1],1,1,'#cfe0ff',.45); pr(s.bp,q[0]+1,q[1],1,1,'#cfe0ff',.45); pr(s.bp,q[0],q[1],1,1,'#ffffff',1);
+      });
+    });
+    pend(s.bp);
   });
 }
+function ltStep(){
+  var on = rainK === 'storm' && wxWet && WXV && WXV.stm > .5, PH = [[1,.55],[1,.3],[0,0],[1,.45],[0,.16],[0,.05]], i;
+  if (!on){ if (LT.ph >= 0){ LT.ph = -1; ltDraw(0,0); } return; }
+  if (LT.ph < 0){ if (--LT.cd > 0) return; LT.ph = 0; LT.tk = 0; ltBuild(); }
+  i = Math.floor(LT.tk/2);
+  if (i >= PH.length){ LT.ph = -1; LT.cd = 70+Math.random()*190; ltDraw(0,0); return; }
+  ltDraw(PH[i][0],PH[i][1]); LT.tk++;
+}
+// ---------- 下雪 ----------
+// 雪花：慢慢飄、左右搖晃，被風吹著走；近的大而亮、落得快，遠的小而淡；大雪（blizzard）又多又斜。落到草地就消失，地面的積雪由 WXA.snow 慢慢累積
+var snowTimer = null, stk = 0;
+function snowTick(quiet){
+  if (document.hidden && !quiet) return;
+  stk++;
+  if (windT != null) windCur = windCur == null ? windT : windCur+(windT-windCur)*.02;
+  var V = WXV, wb = windT == null ? .25 : windCur, wd = (wb*.55+Math.sin(stk/37)*.12+Math.sin(stk/11)*.06)*(.8+.4*V.sri), col = mix('#ffffff','#9aa6d6',nightN*.5);
+  S.forEach(function(s){
+    var W = s.W, rate = wxSnow ? W.w*V.sri/70 : 0, n = Math.floor(rate)+(Math.random() < rate%1 ? 1 : 0), i, z;
+    for (i = 0; i < n; i++){ z = Math.random(); s.sf.push({x:W.x-6-Math.max(0,wd)*20+Math.random()*(W.w+12+Math.abs(wd)*20), y:W.y-3, z:z, vy:.28+z*.45, ph:Math.random()*6.3, sw:.15+Math.random()*.25, land:W.y+65+z*10}); }
+    s.sf = s.sf.filter(function(f){ f.ph += .12; f.x += Math.sin(f.ph)*f.sw+wd*(.5+f.z*.6); f.y += f.vy*(1+V.sri*.25); return f.y < f.land; });
+    if (quiet) return;
+    s.sf.forEach(function(f){ var big = f.z > .55; pr(s.snp,Math.round(f.x),Math.round(f.y),big ? 2 : 1,big ? 2 : 1,col,.5+f.z*.5); });
+    pend(s.snp);
+  });
+}
+function snowSync(on){
+  if (on && !snowTimer){ S.forEach(function(s){ s.sf = []; }); snowTimer = setInterval(snowTick,50); for (var i = 0; i < 60; i++) snowTick(1); }
+  if (!on && snowTimer){ clearInterval(snowTimer); snowTimer = null; S.forEach(function(s){ s.sf = []; s.snp.n = 0; pend(s.snp); }); }
+}
 function rainSync(k){
-  var on = (k === 'rain' || k === 'storm'), i;
+  var on = wetK(k), i;
   rainK = k;
   if (on && !rainTimer){
     S.forEach(function(s){ s.rd = []; s.rs = []; s.rr = []; });
     rainTimer = setInterval(rainTick, 50);
     for (i = 0; i < 24; i++) rainTick(1);   // 先跑一段，一開始畫面上就已經有雨
   }
-  if (!on && rainTimer){ clearInterval(rainTimer); rainTimer = null; S.forEach(function(s){ s.rd = []; s.rs = []; s.rr = []; s.rnp.n = 0; pend(s.rnp); }); }
+  if (!on && rainTimer){ clearInterval(rainTimer); rainTimer = null; S.forEach(function(s){ s.rd = []; s.rs = []; s.rr = []; s.rnp.n = 0; pend(s.rnp); s.gd = []; s.gp.n = 0; pend(s.gp); }); }
 }
 // 花瓣：畢業當天從鳳凰木飄落（按 G 鍵可預覽花苞→半開→盛開→花瓣）
 var PC = ['#ff4a3a','#ff8a3a','#d92b2b'];
