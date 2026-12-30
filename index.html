@@ -301,8 +301,14 @@ WIN.forEach(function(W, i){
     if (hh(u,5) < .3) part(s,s.mt,X(u),W.y+64-ma+2+Math.floor(hh(u,6)*Math.max(1,ma-mb-3)),2,1,'#92b4da','#1a2a58');   // 山壁岩紋
     if (hh(u,7) < .18) part(s,s.mt,X(u),W.y+64-mb+2+Math.floor(hh(u,8)*Math.max(1,mb-3)),2,1,'#7499c6','#16224a');
   }
-  s.rb = N(g,'g',{opacity:0,transform:'translate('+(W.x-W.u0)+','+W.y+')','fill':'none','stroke-width':1.7});   // 彩虹：七道同心半圓，被山坡與雲蓋住兩端
-  ['#ff6b6b','#ffa94d','#ffe066','#8ce99a','#66d9e8','#74a8ff','#b197fc'].forEach(function(c, i){ var r = 74-i*1.7; N(s.rb,'path',{d:'M'+(96-r)+',88 A'+r+','+r+' 0 0 1 '+(96+r)+',88',stroke:c}); });
+  s.rb = N(g,'g',{opacity:0,'fill':'none'});   // 彩虹：畫在螢幕座標，一道大圓拱橫跨兩扇窗，兩邊各自只露出自己那一段，所以左右連得起來；腳藏在山後
+  (function(){ var cx = 243, cy = 216, R0 = 141, bw = 2.5, cols = ['#ff5a5a','#ff9a3c','#ffd83c','#6fdc7a','#4ec9e8','#5a8cff','#9a6cf0'];
+    function arc(r, c, sw, op){ N(s.rb,'path',{d:'M'+(cx-r)+','+cy+' A'+r+','+r+' 0 0 1 '+(cx+r)+','+cy,stroke:c,'stroke-width':sw,opacity:op}); }
+    arc(R0-bw*3, '#ffffff', bw*7+9, .12);   // 光暈
+    cols.forEach(function(c, i){ arc(R0-i*bw, c, bw+.2, 1); });
+    arc(R0-bw*7-2, '#ffffff', 5, .12);   // 內側泛白
+    ['#b49af0','#6ea0ff','#6fd0e0','#8fe39a','#ffe27a','#ffac5a','#ff7a7a'].forEach(function(c, i){ arc(R0+14+i*1.3, c, 1.3, .3); });   // 副虹（顏色反過來）
+  })();
   s.c1 = N(g,'g',{'class':'cl'}); cloud(s.c1,X(10),W.y+12); cloud(s.c1,X(88),W.y+26); cloud(s.c1,X(140),W.y+8);
   s.c2 = N(g,'g',{'class':'cl b'}); cloud(s.c2,X(40),W.y+4); cloud(s.c2,X(-4),W.y+22); cloud(s.c2,X(120),W.y+16); cloud(s.c2,X(70),W.y+24);
   s.bc = N(g,'g',{display:'none'}); bearCloud(s.bc);   // 熊形雲（平常隱藏，偶爾才會飄過）
@@ -315,24 +321,8 @@ WIN.forEach(function(W, i){
     part(s,g,X(u)+Math.floor(q1*3),W.y+64-h1+2+Math.floor(q2*span),2,1,'#5ea85a','#1f3d2b');
     part(s,g,X(u)+Math.floor(q2*3),W.y+64-h1+2+Math.floor(q1*span),1,1,'#8ccb7c','#2a5338');
   }
-  // 山坡上的小屋（亮燈的窗戶到晚上會變黃）
-  [75].forEach(function(hu){
-    if (hu+5 < W.u0 || hu-5 > W.u0+W.w) return;
-    var hb = W.y+64-hill1(hu)+2, hx = X(hu);
-    part(s,g,hx-2,hb-4,5,4,'#efe4c6','#2d2f4a',.8); part(s,g,hx-3,hb-6,7,2,'#b5533c','#3a1f2a',.8); part(s,g,hx-1,hb-7,3,1,'#b5533c','#3a1f2a',.8);
-    part(s,g,hx,hb-3,1,2,'#6b8fb5','#ffd54a',1);
-  });
   part(s,g,W.x,W.y+64,W.w,12,'#5aa05a','#1b3526'); part(s,g,W.x,W.y+64,W.w,2,'#72b86a','#25452f');
   var gb = W.y+64, ue = W.u0+W.w-1, k;
-  for (k = 0; k < 6; k++){   // 泥土小徑（越近越寬）
-    var phw = 3+k*3, px0 = Math.max(W.u0,80-phw), px1 = Math.min(ue,80+phw);
-    if (px1 >= px0) part(s,g,X(px0),gb+6+k,px1-px0+1,1,'#cdb887','#4d4838');
-  }
-  for (u = W.u0; u <= ue; u++){   // 圍籬：中間留出小徑的缺口
-    var fe = Math.abs(u-80) > 5;
-    if (fe && u%6 === 0) part(s,g,X(u),gb-4,1,5,'#d8d2bc','#383b55');
-    if (fe){ part(s,g,X(u),gb-3,1,1,'#bfb9a2','#30334a'); part(s,g,X(u),gb-1,1,1,'#bfb9a2','#30334a'); }
-  }
   var FLC = ['#ffe46b','#ffffff','#ff9ac0'];
   for (u = W.u0; u <= ue; u++){   // 草地紋理
     var a1 = hh(u,1), a2 = hh(u,2), a3 = hh(u,3), offp = Math.abs(u-80) > 16;
@@ -350,17 +340,43 @@ WIN.forEach(function(W, i){
   });
   // 地面覆蓋層：積雪（山坡、草地、圍籬頂都變白）與雨後的濕地、水窪。透明度由 WXA.snow / WXA.wet 控制，在樹木下面
   s.sng = N(g,'g',{opacity:0}); s.wtg = N(g,'g',{opacity:0});
-  part(s,s.sng,W.x,gb,W.w,12,'#f2f6fb','#4b567f');
-  for (u = W.u0; u < W.u0+W.w; u += 4){
-    var sh1 = hill1(u), sh2 = Math.round(5+3*Math.sin(u/13+1)+2*Math.sin(u/5));
-    part(s,s.sng,X(u),W.y+64-sh1,4,2+Math.floor((sh1-sh2)*.5),'#e6eef8','#414c78'); part(s,s.sng,X(u),W.y+64-sh2,4,sh2,'#f2f6fb','#4b567f');
-    part(s,s.wtg,X(u),W.y+64-sh2,4,sh2,'#1d4a2a','#0a1a12',.22);
+  for (u = W.u0; u < W.u0+W.w; u++){   // 草地積雪：逐欄做出起伏的雪堆，小徑上的雪被踩薄、帶灰藍
+    var pth = Math.abs(u-80) < 7, d1 = Math.floor(hh(u,41)*2), sx = X(u);
+    if (pth){ part(s,s.sng,sx,gb+6,1,6,'#dfe8f4','#4b567f'); part(s,s.sng,sx,gb+7+d1,1,1,'#c3d0e4','#3e4a74'); continue; }
+    var sd = 2+Math.floor((Math.sin(u/5.3)+Math.sin(u/2.7+1)+2)*1.3);   // 雪堆高度
+    part(s,s.sng,sx,gb+3,1,sd,'#f4f8fd','#58648c'); part(s,s.sng,sx,gb+3+sd,1,9-sd,'#e3ebf6','#4b567f');
+    part(s,s.sng,sx,gb+3+sd-1,1,1,'#cbd9ec','#3e4a74');   // 雪堆下緣藍影
+    if (hh(u,42) < .12) part(s,s.sng,sx,gb+4+Math.floor(hh(u,43)*8),1,1,'#bccce2','#38426a');   // 雪地上的小陰影
+    if (hh(u,44) < .07) part(s,s.sng,sx,gb+4+Math.floor(hh(u,45)*8),1,1,'#ffffff','#7080a8');   // 閃亮
   }
-  for (u = W.u0; u <= ue; u++){ if (Math.abs(u-80) > 5 && u%6 === 0) part(s,s.sng,X(u)-1,gb-5,3,2,'#ffffff','#5a668f'); }   // 圍籬頂上的雪
-  [12,64,118,160].forEach(function(bu2){ if (bu2+5 < W.u0 || bu2-5 > W.u0+W.w) return; part(s,s.sng,X(bu2)-3,gb-4,7,2,'#f2f6fb','#4b567f'); });   // 灌木上的雪
+  for (u = W.u0; u < W.u0+W.w; u += 4){   // 山坡：只有上緣一層雪，下面仍是深綠
+    var sh1 = hill1(u), sh2 = Math.round(5+3*Math.sin(u/13+1)+2*Math.sin(u/5)), cp = 1+Math.floor(hh(u,46)*2);
+    part(s,s.sng,X(u),W.y+64-sh1,4,cp,'#e9f0f9','#414c78'); part(s,s.sng,X(u)+(u%8?0:1),W.y+64-sh1+cp,3,1,'#b8cbe2','#35406a');
+    part(s,s.sng,X(u),W.y+64-sh2,4,1+cp,'#f4f8fd','#4b567f'); part(s,s.sng,X(u)+1,W.y+64-sh2+1+cp,3,1,'#c6d6ea','#3a456e');
+  }
+  for (u = W.u0; u < W.u0+W.w; u += 4){ var sh2w = Math.round(5+3*Math.sin(u/13+1)+2*Math.sin(u/5)); part(s,s.wtg,X(u),W.y+64-sh2w,4,sh2w,'#1d4a2a','#0a1a12',.22); }
+  [12,64,118,160].forEach(function(bu2){ if (bu2+5 < W.u0 || bu2-5 > W.u0+W.w) return; part(s,s.sng,X(bu2)-3,gb-4,7,2,'#f4f8fd','#4b567f'); part(s,s.sng,X(bu2)-2,gb-2,2,1,'#2a7a3c','#0e2418'); });   // 灌木上的雪
   part(s,s.wtg,W.x,gb,W.w,12,'#1d4a2a','#0a1a12',.25);   // 雨後的地面只是顏色變深一點，不是積水
   s.pud = N(g,'g',{opacity:0});   // 水窪：只有雨下很久才會出現，小小幾灘，避開小徑
   for (var pi = 0; pi < 4; pi++){ var pw = 3+Math.floor(hh(pi+W.x,31)*4), pu = W.u0+6+Math.floor(hh(pi+W.x,32)*(W.w-pw-12)); if (Math.abs(pu-80) < 18) pu += 22; if (pu+pw > W.u0+W.w-2) continue; part(s,s.pud,X(pu),gb+5+Math.floor(hh(pi+W.x,33)*6),pw,1,'#9fc0dc','#3e5a96',.7); }
+  // 小徑、圍籬、小屋畫在雨濕／積雪層上面，才不會被蓋掉
+  for (k = 0; k < 6; k++){   // 泥土小徑（越近越寬）
+    var phw = 3+k*3, px0 = Math.max(W.u0,80-phw), px1 = Math.min(ue,80+phw);
+    if (px1 >= px0) part(s,g,X(px0),gb+6+k,px1-px0+1,1,'#cdb887','#4d4838');
+  }
+  for (u = W.u0; u <= ue; u++){   // 圍籬：中間留出小徑的缺口
+    var fe = Math.abs(u-80) > 5;
+    if (fe && u%6 === 0) part(s,g,X(u),gb-4,1,5,'#d8d2bc','#383b55');
+    if (fe){ part(s,g,X(u),gb-3,1,1,'#bfb9a2','#30334a'); part(s,g,X(u),gb-1,1,1,'#bfb9a2','#30334a'); }
+  }
+  // 山坡上的小屋（亮燈的窗戶到晚上會變黃）
+  [75].forEach(function(hu){
+    if (hu+5 < W.u0 || hu-5 > W.u0+W.w) return;
+    var hb = W.y+64-hill1(hu)+2, hx = X(hu);
+    part(s,g,hx-2,hb-4,5,4,'#efe4c6','#2d2f4a',.8); part(s,g,hx-3,hb-6,7,2,'#b5533c','#3a1f2a',.8); part(s,g,hx-1,hb-7,3,1,'#b5533c','#3a1f2a',.8);
+    part(s,g,hx,hb-3,1,2,'#6b8fb5','#ffd54a',1);
+  });
+  var TL = [];
   TREES.forEach(function(t){
     if (t.u+t.rx+2 < W.u0 || t.u-t.rx-2 > W.u0+W.w) return;
     var tx = X(t.u), hz = t.d*.2, cb = W.y+t.cy+t.bot, tb = W.y+t.base, top = cb-6, Ht = tb-top, tw = t.tw, k, rb = rng(900+t.u);
@@ -380,6 +396,7 @@ WIN.forEach(function(W, i){
       var f = (r.dv-t.top)/(t.bot-t.top), c = r.dv >= t.bot-1 ? '#245f31' : (f < .28 ? '#5cb25f' : (f < .62 ? '#459a4d' : '#2f7a3d'));
       r.segs.forEach(function(sg){ part(s,g,tx+sg[0],W.y+t.cy+r.dv,sg[1]-sg[0]+1,1,ch(c),'#10261d',.75); });
     });
+    TL.push([t,tx]);
     t.fr.forEach(function(du){ part(s,g,tx+du,cb+1,2,2,ch('#245f31'),'#10261d',.75); part(s,g,tx+du+1,cb+3,1,1,ch('#245f31'),'#10261d',.75); });
     t.dots.forEach(function(d){ var x = tx+d.du; if (x >= W.x && x < W.x+W.w) part(s,g,x,W.y+t.cy+d.dv,2,1,ch(d.dark?'#2a6a36':'#7cc87a'),'#143022',.75); });
     var rc = rng(700+t.u*3), ncl = Math.round(t.rx*.9);
@@ -394,6 +411,16 @@ WIN.forEach(function(W, i){
     t.fl.forEach(function(f){ var x = tx+f.du; if (x < W.x-3 || x > W.x+W.w+3) return;
       s.fls.push({el:R(g,0,0,1,1,'#fff',0),el2:R(g,0,0,1,1,'#fff',0),el3:R(g,0,0,1,1,'#ffb347',0),x:x,y:W.y+t.cy+f.dv,th:f.th,sh:f.sh,hz:hz,sc:1-.4*t.d}); });
   });
+  s.twt = N(g,'g',{opacity:0}); s.tsn = N(g,'g',{opacity:0});   // 樹冠：雨濕變深、積雪只蓋在上緣
+  TL.forEach(function(q){ var t = q[0], tx = q[1], hz2 = t.d*.2;
+    t.rows.forEach(function(r, ri){ var f = (r.dv-t.top)/(t.bot-t.top);
+      r.segs.forEach(function(sg){ var a = tx+sg[0], w = sg[1]-sg[0]+1; if (a < W.x) { w -= W.x-a; a = W.x; } if (a+w > W.x+W.w) w = W.x+W.w-a; if (w < 1) return;
+        part(s,s.twt,a,W.y+t.cy+r.dv,w,1,'#2a5a52','#08141a',.15);
+        if (ri < 2) part(s,s.tsn,a,W.y+t.cy+r.dv,w,1,ri ? '#e4edf8' : '#f8fbff','#58648c',.95);
+        else if (f < .55){ for (var x2 = 0; x2 < w; x2 += 3){ if (hh(a+x2+r.dv,47) < (.55-f)*1.3) part(s,s.tsn,a+x2,W.y+t.cy+r.dv,2+(x2%2),1,'#eef4fb','#58648c',.9); } }
+      }); }); });
+  for (u = W.u0; u <= ue; u++){ if (Math.abs(u-80) > 5 && u%6 === 0) part(s,s.tsn,X(u)-1,gb-5,3,2,'#ffffff','#5a668f'); }   // 圍籬頂上的雪
+  [75].forEach(function(hu){ if (hu+5 < W.u0 || hu-5 > W.u0+W.w) return; var hb = W.y+64-hill1(hu)+2, hx = X(hu); part(s,s.tsn,hx-3,hb-7,7,1,'#f4f8fd','#58648c'); part(s,s.tsn,hx-1,hb-8,3,1,'#ffffff','#58648c'); });   // 屋頂積雪
   s.bw = N(g,'g',{display:'none'}); s.bwf = [0,1,2,3,4,5].map(function(fi){ var fg = N(s.bw,'g',{display:fi ? 'none' : 'inline'}); bearFrame(fi).forEach(function(q){ part(s,fg,q[0],q[1],q[2],q[3],q[4],q[5],.8); }); return fg; });   // 森林裡的棕熊
   s.pt = N(g,'g',{}); s.ptp = mkPool(s.pt);
   s.fw = N(g,'g',{}); s.fwp = mkPool(s.fw); s.fg = R(g,W.x,W.y,W.w,W.h,'#fff',0); s.sh = []; s.fp = []; s.fd = []; s.glow = 0; s.rd = []; s.rs = []; s.rr = [];
@@ -527,7 +554,7 @@ function render(){
     var W = s.W;
     if (bch) s.bands.forEach(function(r,i){ r.setAttribute('fill', bandCols[i]); });
     pset(s.stars,'opacity', (Math.max(0,n-.3)*V.stars).toFixed(3));
-    pset(s.sng,'opacity', WXA.snow.toFixed(3)); pset(s.wtg,'opacity', (WXA.wet*(1-WXA.snow*.8)).toFixed(3)); pset(s.pud,'opacity', (Math.max(0,(WXA.wet-.45)/.55)*(1-WXA.snow)).toFixed(3)); pset(s.rb,'opacity', WXA.rb.toFixed(3)); pset(s.mist,'opacity', V.mist.toFixed(3)); pset(s.sn,'opacity', V.sn.toFixed(3));
+    pset(s.sng,'opacity', WXA.snow.toFixed(3)); pset(s.tsn,'opacity', Math.min(1,WXA.snow*1.5).toFixed(3)); pset(s.twt,'opacity', (WXA.wet*(1-WXA.snow)).toFixed(3)); pset(s.wtg,'opacity', (WXA.wet*(1-WXA.snow*.8)).toFixed(3)); pset(s.pud,'opacity', (Math.max(0,(WXA.wet-.45)/.55)*(1-WXA.snow)).toFixed(3)); pset(s.rb,'opacity', WXA.rb.toFixed(3)); pset(s.mist,'opacity', V.mist.toFixed(3)); pset(s.sn,'opacity', V.sn.toFixed(3));
     pset(s.body,'transform','translate('+Math.round(W.x+bu-W.u0)+','+Math.round(W.y+bv)+')');
     pset(s.body,'fill', day ? '#ffe46b' : '#f4f1d0'); pset(s.body,'opacity', (1-.65*V.dk).toFixed(3));
     pset(s.c1,'fill', cc); pset(s.c2,'fill', cc); pset(s.bc,'fill', cc);
@@ -538,7 +565,7 @@ function render(){
     if (fchg){ s.parts.forEach(function(q){ q[0].setAttribute('fill', mix(q[1],q[2],n*q[3])); }); s.fls.forEach(function(f){ flowerSet(f,bp,bl,n); }); }
   });
   // 彩虹：雨剛停、還是白天、天空有光的時候出現，隨著地面慢慢變乾而淡出
-  var rbT = (!wxW && !wxS && WXA.wet > .15 && n < .3 && (k === 'clear' || k === 'part' || k === 'over')) ? Math.min(.6,(WXA.wet-.1)*1.1)*(1-n/.3) : 0;
+  var rbT = (!wxW && !wxS && WXA.wet > .15 && n < .3 && (k === 'clear' || k === 'part' || k === 'over')) ? Math.min(.85,(WXA.wet-.1)*1.4)*(1-n/.3) : 0;
   WXA.rb += (rbT-WXA.rb)*.25; if (Math.abs(rbT-WXA.rb) < .004) WXA.rb = rbT;
   wxWet = wxW; wxSnow = wxS; petSync(petOn); rainSync(wxW ? k : (V.rain > .02 ? (rainK || 'rain') : k)); snowSync(wxS || V.sn > .02);   // 雨雪要等淡出完才真的停
   if (wxMoving && !wxTimer) wxTimer = setTimeout(function(){ wxTimer = null; render(); }, 80);
